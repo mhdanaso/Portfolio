@@ -7,9 +7,9 @@ npm run dev
 
 `npm run build` creates the static site in `dist/`. `npm run preview` serves that build locally.
 
-Project descriptions, links, and the GitHub profile are in [src/portfolio.js](src/portfolio.js). The homepage and contact copy are in [src/main.jsx](src/main.jsx). Project descriptions draw from the public profile and repository READMEs. [mhdanaso on GitHub](https://github.com/mhdanaso)
+Project descriptions, links, education, and contact details are in [src/portfolio.js](src/portfolio.js). Add the email address and each project's `demo` URL there when ready. Replace `public/muhammed-anas-resume.pdf` with the official résumé when available. Project descriptions draw from the public profile and repository READMEs. [mhdanaso on GitHub](https://github.com/mhdanaso)
 
-The hero uses Three.js to add pointer-responsive refraction and lighting to a glass sculpture. Framer Motion drives the scroll parallax and reveals. The site keeps a still image available for reduced motion and browsers without WebGL.
+V2 uses a Three.js torus-knot sculpture with physical glass materials, pointer dragging, rotation controls, and pause/reset. Framer Motion drives scroll parallax and page transitions. The portfolio includes linked case studies, an interactive skills explorer, and a browser-based pathfinding and text-classification playground. Project screenshots illustrate the real project screens, with architecture diagrams and editorial artwork where additional screenshots are unavailable.
 
 Bruno Simon’s portfolio and Lusion v3 informed the interactive art direction. Apple’s design and material guidance informed the hierarchy and the glass treatment on controls. [Bruno Simon Portfolio](https://www.awwwards.com/sites/bruno-simon-portfolio), [Lusion v3](https://www.cssdesignawards.com/blog/2023-website-of-the-year-winners/394/), [Apple Design Principles](https://developer.apple.com/design/human-interface-guidelines/design-principles/), [Apple Materials](https://developer.apple.com/design/human-interface-guidelines/materials)
 

@@ -1,143 +1,165 @@
 import {
-  Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Texture, Vector2, WebGLRenderer,
+  ACESFilmicToneMapping, AmbientLight, Color, DirectionalLight, Group, Mesh,
+  MeshPhysicalMaterial, MeshBasicMaterial, PerspectiveCamera, PMREMGenerator,
+  Scene, TorusGeometry, TorusKnotGeometry, Vector2, WebGLRenderer,
 } from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
-const vertexShader = `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }
-`
-
-const fragmentShader = `
-  uniform sampler2D artwork;
-  uniform vec2 crop;
-  uniform vec2 center;
-  uniform vec2 pointer;
-  uniform float time;
-  varying vec2 vUv;
-
-  void main() {
-    vec2 uv = (vUv - 0.5) * crop + center;
-    vec2 fromSculpture = (uv - vec2(0.72, 0.51)) * vec2(1.0, 0.85);
-    float influence = exp(-dot(fromSculpture, fromSculpture) * 15.0);
-    float wave = sin(time * 0.8 + uv.y * 11.0 + uv.x * 5.0);
-    vec2 shift = influence * (pointer * vec2(0.017, 0.021) + vec2(wave, cos(time * 0.7 + uv.x * 10.0)) * 0.004);
-    vec3 color = texture2D(artwork, uv - shift).rgb;
-    vec2 gleam = uv - vec2(0.72 + pointer.x * 0.18, 0.55 + pointer.y * 0.19);
-    float light = exp(-dot(gleam, gleam) * 32.0) * influence;
-    color += vec3(0.058, 0.038, 0.082) * light * (0.55 + wave * 0.25);
-    gl_FragColor = vec4(color, 1.0);
-  }
-`
-
-export function mountHeroScene(canvas, image, hero) {
-  const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' })
+export function mountHeroScene(canvas, stage, onReady) {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+  renderer.setClearColor(0x000000, 0)
+  renderer.toneMapping = ACESFilmicToneMapping
+  renderer.toneMappingExposure = .86
   const scene = new Scene()
-  const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
-  const texture = new Texture(image)
-  texture.needsUpdate = true
-  const uniforms = {
-    artwork: { value: texture },
-    crop: { value: new Vector2(1, 1) },
-    center: { value: new Vector2(0.5, 0.5) },
-    pointer: { value: new Vector2() },
-    time: { value: 0 },
-  }
-  const material = new ShaderMaterial({ uniforms, vertexShader, fragmentShader, depthTest: false })
-  const geometry = new PlaneGeometry(2, 2)
-  const plane = new Mesh(geometry, material)
-  plane.frustumCulled = false
-  scene.add(plane)
+  const camera = new PerspectiveCamera(36, 1, 0.1, 50)
+  camera.position.set(0, 0, 7.6)
+  const pmrem = new PMREMGenerator(renderer)
+  const room = new RoomEnvironment()
+  const env = pmrem.fromScene(room, 0.035)
+  scene.environment = env.texture
+  room.dispose()
+  pmrem.dispose()
 
-  const pointerTarget = new Vector2()
+  const glass = new MeshPhysicalMaterial({
+    color: new Color('#87b3d7'), metalness: 0.30, roughness: 0.12,
+    transmission: 0.47, thickness: 0.84, ior: 1.48,
+    clearcoat: 1, clearcoatRoughness: 0.07,
+    iridescence: 0.74, iridescenceIOR: 1.37,
+    iridescenceThicknessRange: [100, 390], envMapIntensity: 1.05,
+  })
+  const knotGeometry = new TorusKnotGeometry(1.08, 0.285, 220, 32, 2, 3)
+  const knot = new Mesh(knotGeometry, glass)
+  const sculpture = new Group()
+  sculpture.add(knot)
+  sculpture.rotation.set(0.32, -0.35, -0.32)
+  scene.add(sculpture)
+
+  const orbitGeometry = new TorusGeometry(2.04, 0.008, 6, 160)
+  const orbitMaterial = new MeshBasicMaterial({ color: '#9dbfe0', transparent: true, opacity: 0.24, depthWrite: false })
+  const orbit = new Mesh(orbitGeometry, orbitMaterial)
+  orbit.rotation.set(0.47, 0.72, -0.5)
+  scene.add(orbit)
+
+  scene.add(new AmbientLight(0xc5d9ff, .35))
+  const key = new DirectionalLight(0xc7dcff, 2.2)
+  key.position.set(-3, 4, 6)
+  scene.add(key)
+  const blue = new DirectionalLight(0x487aff, 2.5)
+  blue.position.set(4, 0, -3)
+  scene.add(blue)
+  const rim = new DirectionalLight(0xffcbac, 1.8)
+  rim.position.set(2, -4, 3)
+  scene.add(rim)
+
+  const pointer = new Vector2()
+  const spin = new Vector2()
   let frame = 0
-  let elapsed = 0
-  let previousTime = 0
-  let inView = false
-  let contextLost = false
+  let active = true
+  let visible = true
+  let lost = false
+  let running = true
+  let dragging = false
+  let previousX = 0
+  let previousY = 0
+  let motionTime = 0
+  let lastTime = 0
 
   function resize() {
-    const { clientWidth: width, clientHeight: height } = canvas
+    const { clientWidth: width, clientHeight: height } = stage
     if (!width || !height) return
-    const aspect = width / height
-    const imageAspect = image.naturalWidth / image.naturalHeight
-    const cropX = Math.min(1, aspect / imageAspect)
-    const cropY = Math.min(1, imageAspect / aspect)
-    const positionX = getComputedStyle(canvas).getPropertyValue('--art-position').trim() === 'right' ? 1 : 0.5
-    uniforms.crop.value.set(cropX, cropY)
-    uniforms.center.value.set(cropX * 0.5 + (1 - cropX) * positionX, 0.5)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+    camera.aspect = width / height
+    camera.position.z = camera.aspect < 1 ? 8.2 / Math.max(camera.aspect, 0.65) : 7.6
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     renderer.setSize(width, height, false)
+    if (!lost) renderer.render(scene, camera)
   }
 
   function draw(now) {
-    const step = previousTime ? Math.min((now - previousTime) / 1000, 0.05) : 0
-    previousTime = now
-    elapsed += step
-    uniforms.time.value = elapsed
-    uniforms.pointer.value.lerp(pointerTarget, 1 - Math.exp(-5 * step))
+    const step = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0
+    lastTime = now
+    if (running && !dragging) motionTime += step
+    const targetX = 0.32 + spin.y + pointer.y * 0.16
+    const targetY = -0.35 + spin.x + pointer.x * 0.24 + motionTime * 0.20
+    const damping = 1 - Math.exp(-8 * Math.max(step, 0.016))
+    sculpture.rotation.x += (targetX - sculpture.rotation.x) * damping
+    sculpture.rotation.y += (targetY - sculpture.rotation.y) * damping
+    sculpture.position.y = Math.sin(motionTime * 0.8) * 0.12
+    orbit.rotation.z = -0.5 + motionTime * 0.045
     renderer.render(scene, camera)
-    canvas.dataset.ready = 'true'
     frame = requestAnimationFrame(draw)
   }
 
-  function updateLoop() {
+  function update() {
     cancelAnimationFrame(frame)
-    previousTime = 0
-    if (inView && !contextLost && document.visibilityState === 'visible') frame = requestAnimationFrame(draw)
+    lastTime = 0
+    if (active && visible && !lost && document.visibilityState === 'visible') {
+      frame = requestAnimationFrame(draw)
+    }
   }
 
-  function onMove(event) {
-    if (event.pointerType === 'touch') return
-    const rect = hero.getBoundingClientRect()
-    pointerTarget.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2)
+  function move(event) {
+    const rect = stage.getBoundingClientRect()
+    if (dragging) {
+      spin.x += (event.clientX - previousX) * 0.012
+      spin.y += (event.clientY - previousY) * 0.009
+      previousX = event.clientX
+      previousY = event.clientY
+    } else if (event.pointerType !== 'touch') {
+      pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, (event.clientY - rect.top) / rect.height * 2 - 1)
+    }
   }
-
-  function onLeave() {
-    pointerTarget.set(0, 0)
+  function start(event) {
+    if (event.button !== 0) return
+    dragging = true
+    previousX = event.clientX
+    previousY = event.clientY
+    canvas.setPointerCapture(event.pointerId)
   }
-
-  function onContextLost(event) {
-    event.preventDefault()
-    contextLost = true
-    delete canvas.dataset.ready
-    updateLoop()
-  }
-
-  function onContextRestored() {
-    contextLost = false
-    updateLoop()
-  }
+  function end() { dragging = false }
+  function leave() { pointer.set(0, 0) }
+  function contextLost(event) { event.preventDefault(); lost = true; onReady(false); update() }
+  function contextRestored() { lost = false; onReady(true); resize(); update() }
 
   resize()
+  onReady(true)
   const resizeObserver = new ResizeObserver(resize)
-  const observer = new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting
-    updateLoop()
-  })
-  resizeObserver.observe(canvas)
-  observer.observe(hero)
-  hero.addEventListener('pointermove', onMove, { passive: true })
-  hero.addEventListener('pointerleave', onLeave)
-  canvas.addEventListener('webglcontextlost', onContextLost)
-  canvas.addEventListener('webglcontextrestored', onContextRestored)
-  document.addEventListener('visibilitychange', updateLoop)
+  const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update() })
+  resizeObserver.observe(stage)
+  observer.observe(stage)
+  canvas.addEventListener('pointerdown', start)
+  canvas.addEventListener('pointermove', move)
+  canvas.addEventListener('pointerup', end)
+  canvas.addEventListener('pointercancel', end)
+  canvas.addEventListener('lostpointercapture', end)
+  canvas.addEventListener('pointerleave', leave)
+  canvas.addEventListener('webglcontextlost', contextLost)
+  canvas.addEventListener('webglcontextrestored', contextRestored)
+  document.addEventListener('visibilitychange', update)
+  update()
 
-  return () => {
-    cancelAnimationFrame(frame)
-    resizeObserver.disconnect()
-    observer.disconnect()
-    hero.removeEventListener('pointermove', onMove)
-    hero.removeEventListener('pointerleave', onLeave)
-    canvas.removeEventListener('webglcontextlost', onContextLost)
-    canvas.removeEventListener('webglcontextrestored', onContextRestored)
-    document.removeEventListener('visibilitychange', updateLoop)
-    delete canvas.dataset.ready
-    geometry.dispose()
-    material.dispose()
-    texture.dispose()
-    renderer.dispose()
+  return {
+    pause(value) { running = !value },
+    rotate(horizontal, vertical = 0) { spin.x += horizontal; spin.y += vertical },
+    reset() { spin.set(0, 0); pointer.set(0, 0); motionTime = 0 },
+    dispose() {
+      active = false
+      cancelAnimationFrame(frame)
+      resizeObserver.disconnect()
+      observer.disconnect()
+      canvas.removeEventListener('pointerdown', start)
+      canvas.removeEventListener('pointermove', move)
+      canvas.removeEventListener('pointerup', end)
+      canvas.removeEventListener('pointercancel', end)
+      canvas.removeEventListener('lostpointercapture', end)
+      canvas.removeEventListener('pointerleave', leave)
+      canvas.removeEventListener('webglcontextlost', contextLost)
+      canvas.removeEventListener('webglcontextrestored', contextRestored)
+      document.removeEventListener('visibilitychange', update)
+      knotGeometry.dispose(); glass.dispose()
+      orbitGeometry.dispose(); orbitMaterial.dispose()
+      env.dispose(); renderer.dispose()
+    },
   }
 }
+
