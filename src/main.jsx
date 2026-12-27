@@ -58,11 +58,14 @@ function Header({ project }) {
 function Hero() {
   const stage = useRef(null)
   const canvas = useRef(null)
+  const atlasLabels = useRef([])
   const scene = useRef(null)
   const hero = useRef(null)
   const reduce = useReducedMotion()
   const [ready, setReady] = useState(false)
   const [paused, setPaused] = useState(Boolean(reduce))
+  const [selected, setSelected] = useState(0)
+  const activeProject = featuredProjects[selected]
   const { scrollYProgress } = useScroll({ target: hero, offset: ['start start','end start'] })
   const smooth = useSpring(scrollYProgress, { stiffness: 110, damping: 27 })
   const drift = useTransform(smooth, [0,1], [0, 75])
@@ -72,7 +75,7 @@ function Hero() {
     import('./hero-scene').then(({ mountHeroScene }) => {
       if (canceled) return
       try {
-        scene.current = mountHeroScene(canvas.current, stage.current, setReady)
+        scene.current = mountHeroScene(canvas.current, stage.current, atlasLabels.current, setReady)
         scene.current.pause(Boolean(reduce))
       } catch (error) { console.warn('3D scene unavailable', error); setReady(false) }
     }).catch(error => { console.warn('3D scene could not load', error); setReady(false) })
@@ -94,21 +97,24 @@ function Hero() {
           <a className="button glass secondary" href={resume} download="Muhammed-Anas-O-Resume.pdf"><Download size={17} /> Résumé</a>
         </div>
       </motion.div>
-      <motion.div className="sculpture-area" style={reduce ? undefined : { y: drift }}>
+      <motion.div className="sculpture-area atlas-area" style={reduce ? undefined : { y: drift }}>
         <div className="sculpture-glow" />
+        <div className="sculpture-title"><div><p>Interactive portfolio</p><h2>Project atlas.</h2></div><span>Three.js · WebGL</span></div>
         <div className="sculpture-stage" ref={stage} data-ready={ready ? 'true' : 'false'}>
-          <img className="sculpture-fallback" src={artwork('sculpture-fallback.webp')} alt="" width="900" height="800" />
+          <div className="atlas-fallback" aria-hidden="true"><span/><span/><span/></div>
           <canvas ref={canvas} aria-hidden="true" />
+          {featuredProjects.map((project,index) => <button key={project.slug} ref={element => { atlasLabels.current[index] = element }} type="button" className={'atlas-node atlas-node-' + index} aria-pressed={selected === index} onClick={() => { setSelected(index); scene.current?.select(index) }}><span className="node-dot"/><span>{project.title}</span></button>)}
         </div>
         <div className="sculpture-controls">
-          <span className="sculpture-label"><span className="tiny-orbit" /> {ready ? 'Drag to rotate' : 'Glass study'}</span>
+          <span className="sculpture-label"><span className="tiny-orbit" /> {ready ? 'Drag to orbit' : 'Select a project'}</span>
           {ready && <div className="glass scene-dock" role="group" aria-label="Sculpture controls">
-            <button type="button" aria-label="Rotate left" onClick={() => scene.current?.rotate(-.45)}><ChevronLeft size={18} /></button>
-            <button type="button" aria-label={paused ? 'Resume sculpture motion' : 'Pause sculpture motion'} aria-pressed={paused} onClick={toggleMotion}>{paused ? <Play size={17} /> : <Pause size={17} />}</button>
-            <button type="button" aria-label="Rotate right" onClick={() => scene.current?.rotate(.45)}><ChevronRight size={18} /></button>
-            <button type="button" aria-label="Reset sculpture view" onClick={() => scene.current?.reset()}><RotateCcw size={16} /></button>
+            <button type="button" aria-label="Rotate atlas left" onClick={() => scene.current?.rotate(-.45)}><ChevronLeft size={18} /></button>
+            <button type="button" aria-label={paused ? 'Resume atlas motion' : 'Pause atlas motion'} aria-pressed={paused} onClick={toggleMotion}>{paused ? <Play size={17} /> : <Pause size={17} />}</button>
+            <button type="button" aria-label="Rotate atlas right" onClick={() => scene.current?.rotate(.45)}><ChevronRight size={18} /></button>
+            <button type="button" aria-label="Reset atlas view" onClick={() => scene.current?.reset()}><RotateCcw size={16} /></button>
           </div>}
         </div>
+        <div className="atlas-selection" aria-live="polite"><div><p>{activeProject.category}</p><h3>{activeProject.title}</h3><span>{activeProject.tagline}</span></div><a className="atlas-case-link" href={'#project/' + activeProject.slug} aria-label={'Open ' + activeProject.title + ' case study'}>Case study <ArrowUpRight size={17}/></a></div>
       </motion.div>
       <div className="hero-footer"><span>Full stack <span className="separator">/</span> AI <span className="separator">/</span> Creative code</span><a href="#work" aria-label="Scroll to featured work"><span className="scroll-line" />Scroll to explore</a></div>
     </div>
