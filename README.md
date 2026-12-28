@@ -9,11 +9,13 @@ npm run dev
 
 Project descriptions, links, education, and contact details are in [src/portfolio.js](src/portfolio.js). Add the email address and each project's `demo` URL there when ready. Replace `public/muhammed-anas-resume.pdf` with the official résumé when available. Project descriptions draw from the public profile and repository READMEs. [mhdanaso on GitHub](https://github.com/mhdanaso)
 
-The hero is an original Three.js project atlas. Each orbiting object represents a featured project, with a selectable label, a live project summary, and a link to its case study. Visitors can drag to orbit, rotate with accessible controls, and pause or reset motion. A CSS map and the same case-study controls remain available when WebGL is unavailable. Framer Motion drives scroll parallax and page transitions. The portfolio includes linked case studies, an interactive skills explorer, and a browser-based pathfinding and text-classification playground. Project screenshots illustrate the real project screens, with architecture diagrams and editorial artwork where additional screenshots are unavailable.
+The hero is an original Three.js generative sculpture called Morphology. Twenty-five titanium blades share a common geometric topology and use GPU morph targets to evolve through Fold, Bloom, and Weave. Visitors can drag to rotate, choose a form, and pause or reset motion. A still remains available when WebGL is unavailable. Framer Motion drives scroll parallax and page transitions. The portfolio includes linked case studies, an interactive skills explorer, and a browser-based pathfinding and text-classification playground. Project screenshots illustrate the real project screens, with architecture diagrams and editorial artwork where additional screenshots are unavailable.
 
 Bruno Simon’s portfolio and Lusion v3 informed the interactive art direction. Apple’s design and material guidance informed the hierarchy and the glass treatment on controls. [Bruno Simon Portfolio](https://www.awwwards.com/sites/bruno-simon-portfolio), [Lusion v3](https://www.cssdesignawards.com/blog/2023-website-of-the-year-winners/394/), [Apple Design Principles](https://developer.apple.com/design/human-interface-guidelines/design-principles/), [Apple Materials](https://developer.apple.com/design/human-interface-guidelines/materials)
 
 ## Artwork
+
+The About portrait, `public/art/portrait-anas.jpg`, uses the photograph supplied by Anas. The built-in image editor was directed to preserve the portrait and circular composition, recolor the green field to cool platinum silver, the orange curves to graphite gray, and the outer background to porcelain. The result was compressed as an opaque JPEG for web delivery.
 
 The built-in image generator created these illustrations for the site. The project covers are editorial illustrations.
 

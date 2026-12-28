@@ -1,166 +1,165 @@
 import {
-  ACESFilmicToneMapping, AmbientLight, BufferGeometry, Color, DirectionalLight,
-  EdgesGeometry, Float32BufferAttribute, Group, IcosahedronGeometry, Line,
-  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
-  OctahedronGeometry, PerspectiveCamera, PMREMGenerator, Points, PointsMaterial,
-  Scene, SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, AmbientLight, BufferGeometry, DirectionalLight,
+  DoubleSide, Float32BufferAttribute, Group, Mesh, MeshPhysicalMaterial,
+  PerspectiveCamera, PMREMGenerator, Scene, Vector2, WebGLRenderer,
 } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
-const positions = [
-  new Vector3(-1.48, 1.14, .42),
-  new Vector3(1.63, .48, -.36),
-  new Vector3(-.20, -1.55, .25),
-]
-const colors = ['#cfff63', '#dfeae4', '#91d9af']
+const bladeCount = 25
+const segments = 112
 
-export function mountHeroScene(canvas, stage, labels, onReady) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
-  renderer.setClearColor(0x000000, 0)
-  renderer.toneMapping = ACESFilmicToneMapping
-  renderer.toneMappingExposure = .94
-  const scene = new Scene()
-  const camera = new PerspectiveCamera(38, 1, .1, 40)
-  camera.position.set(0, 0, 7.8)
-  const pmrem = new PMREMGenerator(renderer)
-  const room = new RoomEnvironment()
-  const environment = pmrem.fromScene(room, .04)
-  scene.environment = environment.texture
-  room.dispose(); pmrem.dispose()
-
-  const group = new Group()
-  scene.add(group)
-  const core = new Mesh(new IcosahedronGeometry(.72, 2), new MeshPhysicalMaterial({
-    color: '#c6d9ca', metalness: .60, roughness: .19,
-    transmission: .22, thickness: .7, clearcoat: 1, iridescence: .6, envMapIntensity: 1.2,
-  }))
-  group.add(core)
-  const edgeGeometry = new IcosahedronGeometry(.83, 1)
-  const coreEdges = new LineSegments(new EdgesGeometry(edgeGeometry), new LineBasicMaterial({ color: '#cfff63', transparent: true, opacity: .50 }))
-  edgeGeometry.dispose()
-  group.add(coreEdges)
-  const outerRing = new Mesh(new TorusGeometry(1.04, .012, 5, 100), new MeshBasicMaterial({ color: '#cfff63', transparent: true, opacity: .5 }))
-  outerRing.rotation.set(.8, .9, .15)
-  group.add(outerRing)
-
-  const nodes = positions.map((position, index) => {
-    const node = new Group()
-    node.position.copy(position)
-    const geometry = index === 0 ? new OctahedronGeometry(.49, 0) :
-      index === 1 ? new IcosahedronGeometry(.48, 1) : new RoundedBoxGeometry(.75,.75,.75,4,.12)
-    const material = new MeshPhysicalMaterial({
-      color: colors[index], metalness: .48, roughness: .25, clearcoat: .85,
-      transmission: .12, thickness: .4, emissive: colors[index], emissiveIntensity: .05,
-      envMapIntensity: 1.1,
-    })
-    const object = new Mesh(geometry, material)
-    object.rotation.set(.29, .18, -.18)
-    node.add(object)
-    const edge = new LineSegments(new EdgesGeometry(geometry), new LineBasicMaterial({ color: colors[index], transparent: true, opacity: .3 }))
-    object.add(edge)
-    const ring = new Mesh(new TorusGeometry(.63, .009, 5, 70), new MeshBasicMaterial({ color: colors[index], transparent: true, opacity: .55 }))
-    ring.rotation.set(.2 + index*.55,.75,index*.5)
-    node.add(ring)
-    const route = new Line(new BufferGeometry().setFromPoints([new Vector3(), position]), new LineBasicMaterial({ color: colors[index], transparent: true, opacity: .55 }))
-    group.add(route, node)
-    const signal = new Mesh(new SphereGeometry(.044, 10, 8), new MeshBasicMaterial({ color: colors[index] }))
-    group.add(signal)
-    return { node, object, ring, material, route, signal }
-  })
-
-  const dots = []
-  // A deterministic spherical point cloud gives the project map depth without an external asset.
-  for (let i = 0; i < 240; i++) {
-    const y = 1 - i / 239 * 2
-    const theta = i * 2.39996323
-    const radius = Math.sqrt(1-y*y) * 2.42
-    dots.push(Math.cos(theta)*radius, y*2.42, Math.sin(theta)*radius)
+// Three continuous surfaces share the same topology, allowing native GPU morphing
+// between the individual blade meshes without creating geometry during animation.
+function point(form, t, theta, radial, height) {
+  const phase = t * Math.PI * 2.4
+  if (form === 0) {
+    const radius = .48 + 1.13 * Math.pow(Math.sin(Math.PI * t), .65)
+    const wave = 1 + .23 * Math.cos(3 * theta + phase) + .07 * Math.sin(2 * theta - phase)
+    const angle = theta + (t - .5) * 2.1
+    const r = radius * wave + radial
+    return [
+      Math.cos(angle) * r + .34 * Math.sin(t * Math.PI * 2),
+      (t - .5) * 3.22 + .16 * Math.sin(2 * theta + phase) + height,
+      Math.sin(angle) * r * .85,
+    ]
   }
-  const starGeometry = new BufferGeometry()
-  starGeometry.setAttribute('position',new Float32BufferAttribute(dots,3))
-  const stars = new Points(starGeometry,new PointsMaterial({color:'#c2e394',size:.027,transparent:true,opacity:.47,sizeAttenuation:true}))
-  group.add(stars)
-  const orbitMaterial = new MeshBasicMaterial({color:'#b7de92',opacity:.19,transparent:true})
-  for(let i=0;i<2;i++){
-    const orbit = new Mesh(new TorusGeometry(2.35,.006,4,120),orbitMaterial)
-    orbit.rotation.set(.46 + i*.9,.3 + i*.8,i*.45)
-    group.add(orbit)
+  if (form === 1) {
+    const cross = t * Math.PI * 2
+    const radius = 1.24 + .53 * Math.cos(cross)
+    const wave = 1 + .19 * Math.cos(5 * theta + cross * .65)
+    const r = radius * wave + radial
+    return [
+      r * Math.cos(theta),
+      .71 * Math.sin(cross) + .29 * Math.cos(5 * theta + cross) + height,
+      r * Math.sin(theta),
+    ]
   }
-  scene.add(new AmbientLight(0xdce9dd,.5))
-  const key=new DirectionalLight(0xe1f2e0,2.5);key.position.set(-4,4,5);scene.add(key)
-  const rim=new DirectionalLight(0xb4ff51,2.1);rim.position.set(4,-2,-5);scene.add(rim)
-  const fill=new DirectionalLight(0x9fcbb3,1.0);fill.position.set(1,-4,2);scene.add(fill)
+  const cross = t * Math.PI * 2
+  const pathRadius = 1.1 + .42 * Math.cos(3 * theta)
+  const r = pathRadius + (.23 + radial) * Math.cos(cross)
+  return [
+    r * Math.cos(2 * theta),
+    .64 * Math.sin(3 * theta) + (.23 + radial) * Math.sin(cross) + height,
+    r * Math.sin(2 * theta),
+  ]
+}
 
-  const pointer = new Vector2()
-  const spin = new Vector2()
-  const point = new Vector3()
-  let frame=0, previous=0, elapsed=0, selected=0
-  let active=true, visible=true, lost=false, running=true, dragging=false
-  let previousX=0,previousY=0
-
-  function layoutLabels() {
-    group.updateMatrixWorld(true)
-    for (let i=0;i<nodes.length;i++) {
-      const label=labels[i]
-      if (!label) continue
-      nodes[i].node.getWorldPosition(point)
-      point.project(camera)
-      const x=Math.max(16,Math.min(84,(point.x*.5+.5)*100))
-      const y=Math.max(8,Math.min(88,(-point.y*.5+.5)*100))
-      label.style.left=x+'%'
-      label.style.top=y+'%'
+export function bladeGeometry(t) {
+  const positions = [[], [], []]
+  const indices = []
+  for (let i = 0; i <= segments; i++) {
+    const theta = i / segments * Math.PI * 2
+    for (const [radial, height] of [[-.06,-.022],[.06,-.022],[.06,.022],[-.06,.022]]) {
+      for (let form = 0; form < 3; form++) positions[form].push(...point(form,t,theta,radial,height))
+    }
+    if (i < segments) {
+      for(let side=0;side<4;side++){
+        const a=i*4+side, b=i*4+(side+1)%4
+        indices.push(a,b,a+4,b,b+4,a+4)
+      }
     }
   }
-  function resize() {
+  const forms = positions.map(values=>{
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position',new Float32BufferAttribute(values,3))
+    geometry.setIndex(indices)
+    geometry.computeVertexNormals()
+    return geometry
+  })
+  const [geometry,bloom,weave]=forms
+  geometry.morphAttributes.position=[bloom.attributes.position,weave.attributes.position]
+  geometry.morphAttributes.normal=[bloom.attributes.normal,weave.attributes.normal]
+  geometry.computeBoundingSphere()
+  geometry.boundingSphere.radius=3.1
+  bloom.dispose();weave.dispose()
+  return geometry
+}
+
+export function mountHeroScene(canvas,stage,onReady,onFormChange) {
+  const renderer=new WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
+  renderer.setClearColor(0x000000,0)
+  renderer.toneMapping=ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.0
+  const scene=new Scene()
+  const camera=new PerspectiveCamera(37,1,.1,60)
+  camera.position.set(0,.35,7.55);camera.lookAt(0,0,0)
+  const pmrem=new PMREMGenerator(renderer)
+  const room=new RoomEnvironment()
+  const environment=pmrem.fromScene(room,.035)
+  scene.environment=environment.texture
+  room.dispose();pmrem.dispose()
+  const titanium=new MeshPhysicalMaterial({color:'#73777c',metalness:.96,roughness:.19,clearcoat:.6,clearcoatRoughness:.11,envMapIntensity:1.48,side:DoubleSide})
+  const silver=new MeshPhysicalMaterial({color:'#cbd0d3',metalness:.98,roughness:.15,clearcoat:.55,envMapIntensity:1.45,side:DoubleSide})
+  const group=new Group()
+  group.rotation.set(.22,-.38,-.17)
+  scene.add(group)
+  const blades=Array.from({length:bladeCount},(_,i)=>{
+    const mesh=new Mesh(bladeGeometry(i/(bladeCount-1)),i%5===0?silver:titanium)
+    group.add(mesh);return mesh
+  })
+  scene.add(new AmbientLight(0xffffff,.23))
+  const key=new DirectionalLight(0xffffff,2.4);key.position.set(-4,5,5);scene.add(key)
+  const rim=new DirectionalLight(0xb7c6dc,1.6);rim.position.set(4,0,-4);scene.add(rim)
+  const fill=new DirectionalLight(0xffffff,.65);fill.position.set(1,-4,3);scene.add(fill)
+
+  const pointer=new Vector2(),spin=new Vector2()
+  const weights=[1,0,0],startWeights=[1,0,0]
+  let target=0,shown=0,transitionTime=1.8,holdTime=0,elapsed=0
+  let frame=0,previous=0,active=true,visible=true,lost=false,running=true,dragging=false
+  let previousX=0,previousY=0
+  const transitionDuration=1.8
+  const holdDuration=4.2
+
+  function chooseForm(index, instant = false) {
+    if(index===target&&transitionTime<transitionDuration)return
+    startWeights.splice(0,3,...weights)
+    target=index;transitionTime=0;holdTime=0
+    if(instant){for(let i=0;i<3;i++)weights[i]=i===index?1:0;transitionTime=transitionDuration}
+    if(shown!==index){shown=index;onFormChange(index)}
+  }
+
+  function resize(){
     const {clientWidth:width,clientHeight:height}=stage
     if(!width||!height)return
     camera.aspect=width/height
-    camera.position.z=camera.aspect<1 ? 7.8/Math.max(camera.aspect,.72) : 7.6
-    camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(width,height,false)
-    if(!lost){renderer.render(scene,camera);layoutLabels()}
+    camera.position.z=camera.aspect<1?7.7/Math.max(camera.aspect,.75):7.5
+    camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(width,height,false)
+    if(!lost)renderer.render(scene,camera)
   }
-  function draw(now) {
+  function draw(now){
     frame=0
     const step=previous?Math.min((now-previous)/1000,.05):.016
     previous=now
     if(running&&!dragging)elapsed+=step
-    const targetX=spin.y+pointer.y*.13
-    const targetY=spin.x+pointer.x*.20+Math.sin(elapsed*.33)*.42
+    if(transitionTime<transitionDuration){
+      transitionTime=Math.min(transitionTime+step,transitionDuration)
+      const t=transitionTime/transitionDuration
+      const smooth=t*t*t*(t*(t*6-15)+10)
+      for(let i=0;i<3;i++)weights[i]=startWeights[i]+((i===target?1:0)-startWeights[i])*smooth
+    }else if(running&&!dragging){
+      holdTime+=step
+      if(holdTime>=holdDuration)chooseForm((target+1)%3)
+    }
     const damping=1-Math.exp(-8*step)
+    const targetX=.22+spin.y+pointer.y*.19
+    const targetY=-.38+spin.x+pointer.x*.25+elapsed*.16
     group.rotation.x+=(targetX-group.rotation.x)*damping
     group.rotation.y+=(targetY-group.rotation.y)*damping
-    core.rotation.set(.3+elapsed*.13,.25+elapsed*.18,elapsed*.05)
-    coreEdges.rotation.copy(core.rotation)
-    outerRing.rotation.z=.15+elapsed*.13
-    for(let i=0;i<nodes.length;i++){
-      const {node,object,ring,material,route,signal}=nodes[i]
-      object.rotation.y=.18+elapsed*(.2+i*.045)
-      object.rotation.x=.29+Math.sin(elapsed*.7+i)*.14
-      const scale=i===selected?1.16:1
-      node.scale.lerp(new Vector3(scale,scale,scale),damping)
-      material.emissiveIntensity=i===selected?.20:.035
-      ring.rotation.z=i*.5+elapsed*.23
-      route.material.opacity=i===selected?.88:.25
-      signal.position.copy(positions[i]).multiplyScalar((elapsed*.6+i*.29)%1)
-    }
-    renderer.render(scene,camera);layoutLabels()
-    const unsettled=Math.abs(targetX-group.rotation.x)+Math.abs(targetY-group.rotation.y)>.003 ||
-      nodes.some(({node},i)=>Math.abs(node.scale.x-(i===selected?1.16:1))>.003)
-    if(running||dragging||unsettled)frame=requestAnimationFrame(draw)
+    group.rotation.z=-.17+Math.sin(elapsed*.4)*.055
+    group.position.y=Math.sin(elapsed*.65)*.085
+    blades.forEach(blade=>{
+      blade.morphTargetInfluences[0]=weights[1]
+      blade.morphTargetInfluences[1]=weights[2]
+    })
+    renderer.render(scene,camera)
+    const unsettled=Math.abs(targetX-group.rotation.x)+Math.abs(targetY-group.rotation.y)>.003
+    if(running||dragging||transitionTime<transitionDuration||unsettled)frame=requestAnimationFrame(draw)
     else previous=0
   }
   function update(){cancelAnimationFrame(frame);frame=0;previous=0;if(active&&visible&&!lost&&document.visibilityState==='visible')frame=requestAnimationFrame(draw)}
   function move(event){
-    if(dragging){
-      spin.x+=(event.clientX-previousX)*.009
-      spin.y=Math.max(-.65,Math.min(.65,spin.y+(event.clientY-previousY)*.006))
-      previousX=event.clientX;previousY=event.clientY
-    }else if(event.pointerType!=='touch'){
-      const rect=stage.getBoundingClientRect()
-      pointer.set((event.clientX-rect.left)/rect.width*2-1,(event.clientY-rect.top)/rect.height*2-1)
-    }
+    if(dragging){spin.x+=(event.clientX-previousX)*.011;spin.y=Math.max(-1,Math.min(1,spin.y+(event.clientY-previousY)*.008));previousX=event.clientX;previousY=event.clientY}
+    else if(event.pointerType!=='touch'){const rect=stage.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,(event.clientY-rect.top)/rect.height*2-1)}
     if(!frame)update()
   }
   function start(event){if(event.button!==0)return;dragging=true;previousX=event.clientX;previousY=event.clientY;canvas.setPointerCapture(event.pointerId);if(!frame)update()}
@@ -169,28 +168,22 @@ export function mountHeroScene(canvas, stage, labels, onReady) {
   function contextLost(event){event.preventDefault();lost=true;onReady(false);update()}
   function contextRestored(){lost=false;onReady(true);resize();update()}
   resize();onReady(true)
-  const resizeObserver=new ResizeObserver(resize)
-  const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()})
+  const resizeObserver=new ResizeObserver(resize),observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()})
   resizeObserver.observe(stage);observer.observe(stage)
-  canvas.addEventListener('pointerdown',start);canvas.addEventListener('pointermove',move)
-  canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('lostpointercapture',end)
+  canvas.addEventListener('pointerdown',start);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('lostpointercapture',end)
   canvas.addEventListener('pointerleave',leave);canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',contextRestored)
   document.addEventListener('visibilitychange',update);update()
   return{
-    select(index){selected=index;update()},
+    choose(index,instant=false){chooseForm(index,instant);update()},
     pause(value){running=!value;update()},
     rotate(horizontal){spin.x+=horizontal;update()},
-    reset(){spin.set(0,0);pointer.set(0,0);elapsed=0;update()},
+    reset(){spin.set(0,0);pointer.set(0,0);elapsed=0;chooseForm(0);update()},
     dispose(){
       active=false;cancelAnimationFrame(frame);resizeObserver.disconnect();observer.disconnect()
-      canvas.removeEventListener('pointerdown',start);canvas.removeEventListener('pointermove',move)
-      canvas.removeEventListener('pointerup',end);canvas.removeEventListener('pointercancel',end);canvas.removeEventListener('lostpointercapture',end)
+      canvas.removeEventListener('pointerdown',start);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',end);canvas.removeEventListener('pointercancel',end);canvas.removeEventListener('lostpointercapture',end)
       canvas.removeEventListener('pointerleave',leave);canvas.removeEventListener('webglcontextlost',contextLost);canvas.removeEventListener('webglcontextrestored',contextRestored)
       document.removeEventListener('visibilitychange',update)
-      const geometries=new Set(),materials=new Set()
-      group.traverse(object=>{if(object.geometry)geometries.add(object.geometry);if(object.material)materials.add(object.material)})
-      geometries.forEach(geometry=>geometry.dispose());materials.forEach(material=>material.dispose())
-      environment.dispose();renderer.dispose()
+      blades.forEach(blade=>blade.geometry.dispose());titanium.dispose();silver.dispose();environment.dispose();renderer.dispose()
     },
   }
 }

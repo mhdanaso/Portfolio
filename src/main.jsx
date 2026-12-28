@@ -58,14 +58,13 @@ function Header({ project }) {
 function Hero() {
   const stage = useRef(null)
   const canvas = useRef(null)
-  const atlasLabels = useRef([])
   const scene = useRef(null)
   const hero = useRef(null)
   const reduce = useReducedMotion()
   const [ready, setReady] = useState(false)
   const [paused, setPaused] = useState(Boolean(reduce))
-  const [selected, setSelected] = useState(0)
-  const activeProject = featuredProjects[selected]
+  const [form, setForm] = useState(0)
+  const forms = ['Fold', 'Bloom', 'Weave']
   const { scrollYProgress } = useScroll({ target: hero, offset: ['start start','end start'] })
   const smooth = useSpring(scrollYProgress, { stiffness: 110, damping: 27 })
   const drift = useTransform(smooth, [0,1], [0, 75])
@@ -75,7 +74,7 @@ function Hero() {
     import('./hero-scene').then(({ mountHeroScene }) => {
       if (canceled) return
       try {
-        scene.current = mountHeroScene(canvas.current, stage.current, atlasLabels.current, setReady)
+        scene.current = mountHeroScene(canvas.current, stage.current, setReady, setForm)
         scene.current.pause(Boolean(reduce))
       } catch (error) { console.warn('3D scene unavailable', error); setReady(false) }
     }).catch(error => { console.warn('3D scene could not load', error); setReady(false) })
@@ -90,31 +89,30 @@ function Hero() {
       <motion.div className="hero-copy" initial={reduce ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .8, ease }}>
         <p className="hero-role"><span className="status-dot" /> Full-stack developer & MCA student</p>
         <h1 id="hero-title">Muhammed<br/>Anas O<span className="accent-period">.</span></h1>
-        <p className="hero-statement">I build software that<br className="desktop-break"/> makes ideas <em>real.</em></p>
-        <p className="hero-description">From full-stack products to AI experiments, I’m exploring the intersection of engineering, design and human curiosity.</p>
+        <p className="hero-statement">Software engineering.<br className="desktop-break"/> <em>Creative code.</em></p>
+        <p className="hero-description">I build full-stack applications, explore machine learning and experiment with interactive experiences on the web.</p>
         <div className="hero-actions">
           <a className="button primary" href="#work">Explore my work <ArrowDown size={18} /></a>
           <a className="button glass secondary" href={resume} download="Muhammed-Anas-O-Resume.pdf"><Download size={17} /> Résumé</a>
         </div>
       </motion.div>
-      <motion.div className="sculpture-area atlas-area" style={reduce ? undefined : { y: drift }}>
+      <motion.div className="sculpture-area morphology-area" style={reduce ? undefined : { y: drift }}>
         <div className="sculpture-glow" />
-        <div className="sculpture-title"><div><p>Interactive portfolio</p><h2>Project atlas.</h2></div><span>Three.js · WebGL</span></div>
+        <div className="sculpture-title"><div><p>Creative coding experiment</p><h2>Morphology.</h2></div><span>Three.js · WebGL</span></div>
         <div className="sculpture-stage" ref={stage} data-ready={ready ? 'true' : 'false'}>
-          <div className="atlas-fallback" aria-hidden="true"><span/><span/><span/></div>
+          <img className="sculpture-fallback" src={artwork('kinetic-fallback.png')} alt="Silver parametric ribbon sculpture" width="720" height="720" />
           <canvas ref={canvas} aria-hidden="true" />
-          {featuredProjects.map((project,index) => <button key={project.slug} ref={element => { atlasLabels.current[index] = element }} type="button" className={'atlas-node atlas-node-' + index} aria-pressed={selected === index} onClick={() => { setSelected(index); scene.current?.select(index) }}><span className="node-dot"/><span>{project.title}</span></button>)}
         </div>
         <div className="sculpture-controls">
-          <span className="sculpture-label"><span className="tiny-orbit" /> {ready ? 'Drag to orbit' : 'Select a project'}</span>
+          <span className="sculpture-label"><span className="tiny-orbit" /> {ready ? 'Drag to rotate' : 'Parametric study'}</span>
           {ready && <div className="glass scene-dock" role="group" aria-label="Sculpture controls">
-            <button type="button" aria-label="Rotate atlas left" onClick={() => scene.current?.rotate(-.45)}><ChevronLeft size={18} /></button>
-            <button type="button" aria-label={paused ? 'Resume atlas motion' : 'Pause atlas motion'} aria-pressed={paused} onClick={toggleMotion}>{paused ? <Play size={17} /> : <Pause size={17} />}</button>
-            <button type="button" aria-label="Rotate atlas right" onClick={() => scene.current?.rotate(.45)}><ChevronRight size={18} /></button>
-            <button type="button" aria-label="Reset atlas view" onClick={() => scene.current?.reset()}><RotateCcw size={16} /></button>
+            <button type="button" aria-label="Rotate sculpture left" onClick={() => scene.current?.rotate(-.45)}><ChevronLeft size={18} /></button>
+            <button type="button" aria-label={paused ? 'Resume sculpture motion' : 'Pause sculpture motion'} aria-pressed={paused} onClick={toggleMotion}>{paused ? <Play size={17} /> : <Pause size={17} />}</button>
+            <button type="button" aria-label="Rotate sculpture right" onClick={() => scene.current?.rotate(.45)}><ChevronRight size={18} /></button>
+            <button type="button" aria-label="Reset sculpture view" onClick={() => scene.current?.reset()}><RotateCcw size={16} /></button>
           </div>}
         </div>
-        <div className="atlas-selection" aria-live="polite"><div><p>{activeProject.category}</p><h3>{activeProject.title}</h3><span>{activeProject.tagline}</span></div><a className="atlas-case-link" href={'#project/' + activeProject.slug} aria-label={'Open ' + activeProject.title + ' case study'}>Case study <ArrowUpRight size={17}/></a></div>
+        {ready && <div className="morph-selector" role="group" aria-label="Sculpture forms">{forms.map((name,index)=><button key={name} type="button" aria-pressed={form===index} onClick={()=>scene.current?.choose(index,Boolean(reduce))}><span>{name}</span></button>)}</div>}
       </motion.div>
       <div className="hero-footer"><span>Full stack <span className="separator">/</span> AI <span className="separator">/</span> Creative code</span><a href="#work" aria-label="Scroll to featured work"><span className="scroll-line" />Scroll to explore</a></div>
     </div>
@@ -184,8 +182,11 @@ function About() {
   const [selected, setSelected] = useState(skillGroups[0].id)
   const group = skillGroups.find(item => item.id === selected)
   return <section id="about" className="about-section" aria-labelledby="about-title">
-    <div className="layout about-grid">
-      <div className="about-intro"><p className="kicker">Behind the work</p><h2 id="about-title">Always<br/><em>learning.</em></h2><p>I’m Anas, a full-stack developer and MCA student. I’m drawn to software that solves real problems, and I love exploring the space between backend engineering, user interfaces and machine learning.</p><a className="button light-button" href={resume} download="Muhammed-Anas-O-Resume.pdf">Download résumé <Download size={17} /></a></div>
+      <div className="layout about-grid">
+        <div className="about-intro"><p className="kicker">Behind the work</p><h2 id="about-title">Always<br/><em>learning.</em></h2><p>I’m Anas, a full-stack developer and MCA student. I’m drawn to software that solves real problems, and I love exploring the space between backend engineering, user interfaces and machine learning.</p><a className="button light-button" href={resume} download="Muhammed-Anas-O-Resume.pdf">Download résumé <Download size={17} /></a></div>
+        <figure className="about-portrait">
+          <img src={artwork('portrait-anas.jpg')} alt="Black-and-white portrait of Muhammed Anas O" width="1254" height="1254" loading="lazy" decoding="async" />
+        </figure>
       <div className="journey"><h3>My journey</h3><ol>
         <li><span className="timeline-dot" /><div><p className="timeline-time">Currently</p><h4>{profile.education}</h4><p>{profile.college} · {profile.university}</p></div></li>
         <li><span className="timeline-dot" /><div><p className="timeline-time">2026</p><h4>Full-stack and AI projects</h4><p>ProofPatch, HirePilot, Subverse and machine learning experiments.</p></div></li>
