@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowRight, Code2, CornerDownLeft, FileCode, Folder, Github, Terminal as TerminalIcon } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronDown, Code2, CornerDownLeft, FileCode, Folder, Github, Terminal as TerminalIcon } from 'lucide-react'
 import { profile, projects, skillGroups } from './portfolio'
 
 const base = import.meta.env.BASE_URL
-const commands = ['help', 'whoami', 'ls', 'skills', 'cat proofpatch', 'clear']
+const commands = ['help', 'whoami', 'ls', 'skills', 'cat fieldwork', 'clear']
 const sections = ['work', 'about', 'contact']
 
 function commandOutput(command) {
@@ -37,18 +37,57 @@ function commandOutput(command) {
   }
 }
 
+function ProjectReadme({ project }) {
+  return <div className="dev-readme">
+    <div className="dev-readme-heading">
+      <p className="dev-readme-meta">{project.category} / {project.year}</p>
+      <h2>{project.title}</h2>
+      <p>{project.description}</p>
+    </div>
+    <div className="dev-readme-grid">
+      <div>
+        <h3>Stack</h3>
+        <ul className="dev-readme-stack">{project.stack.map(tool => <li key={tool}>{tool}</li>)}</ul>
+      </div>
+      <div>
+        <h3>System overview</h3>
+        <ol className="dev-readme-flow">{project.architecture.map(step => <li key={step}>{step}</li>)}</ol>
+      </div>
+    </div>
+    <div className="dev-readme-actions">
+      <a className="button primary" href={'#project/' + project.slug}>Case study <ArrowRight size={16}/></a>
+      <a className="button light-button" href={project.repo} target="_blank" rel="noreferrer"><Github size={16}/> Source</a>
+      {project.demo && <a className="button light-button" href={project.demo} target="_blank" rel="noreferrer">Live <ArrowUpRight size={16}/></a>}
+    </div>
+  </div>
+}
+
 export default function DeveloperTerminal() {
   const [input, setInput] = useState('')
   const [lines, setLines] = useState([])
   const [showWelcome, setShowWelcome] = useState(true)
+  const [filesOpen, setFilesOpen] = useState(false)
+  const [selectedProject, setSelectedProject] = useState(null)
+  const [view, setView] = useState('terminal')
   const [history, setHistory] = useState([])
   const [historyIndex, setHistoryIndex] = useState(0)
   const outputRef = useRef(null)
+  const projectTabRef = useRef(null)
 
   useLayoutEffect(() => {
     const output = outputRef.current
     if (output) output.scrollTop = output.scrollHeight
-  }, [lines])
+  }, [lines, view])
+
+  useLayoutEffect(() => {
+    if (view === 'project') projectTabRef.current?.focus({ preventScroll: true })
+  }, [view, selectedProject])
+
+  function showProject(project) {
+    setSelectedProject(project)
+    setView('project')
+    setFilesOpen(false)
+  }
 
   function run(raw) {
     const command = raw.trim()
@@ -74,23 +113,31 @@ export default function DeveloperTerminal() {
   }
 
   return <div className="dev-workbench">
-    <div className="dev-workbench-bar"><TerminalIcon size={17}/><span>anas@portfolio ~/workspace</span><span className="dev-session"><i/> Local session</span></div>
+    <div className="dev-workbench-bar"><TerminalIcon size={17}/><span>anas@portfolio ~/workspace</span><span className="dev-session"><i/> {projects.length} projects</span></div>
     <div className="dev-workbench-body">
-      <aside className="dev-filetree" aria-label="Portfolio project files">
-        <div className="dev-filetree-title"><Folder size={15}/> workspace</div>
-        <a href="#about"><FileCode size={15}/> about.md</a>
-        <div className="dev-filetree-title sub"><Folder size={15}/> projects</div>
-        {projects.map(project => <a className="dev-file" href={'#project/' + project.slug} key={project.slug}><Code2 size={14}/>{project.slug}</a>)}
-        <a href="#contact"><FileCode size={15}/> contact.md</a>
+      <aside className="dev-filetree" aria-label="Portfolio project files" data-open={filesOpen}>
+        <button className="dev-filetree-toggle" type="button" aria-controls="dev-project-files" aria-expanded={filesOpen} onClick={() => setFilesOpen(value => !value)}>
+          <Folder size={17}/><span>Project explorer</span><span className="dev-file-count">{projects.length} projects</span><ChevronDown size={17}/>
+        </button>
+        <div className="dev-files" id="dev-project-files">
+          <div className="dev-filetree-title"><Folder size={15}/> workspace</div>
+          <a href="#about"><FileCode size={15}/> about.md</a>
+          <div className="dev-filetree-title sub"><Folder size={15}/> projects</div>
+          {projects.map(project => <button className="dev-file" type="button" key={project.slug} aria-label={project.slug + '.md'} title={project.title} aria-pressed={view === 'project' && selectedProject?.slug === project.slug} onClick={() => showProject(project)}><Code2 size={15}/><span>{project.slug}</span></button>)}
+          <a href="#contact"><FileCode size={15}/> contact.md</a>
+        </div>
       </aside>
-      <section className="terminal-panel" aria-label="Interactive portfolio terminal">
-        <div className="terminal-title"><TerminalIcon size={15}/> portfolio-shell <span>Type a command below</span></div>
+      <div className="dev-editor">
+        <div className="dev-tabbar" role="group" aria-label="Workspace view">
+          <button type="button" aria-pressed={view === 'terminal'} onClick={() => setView('terminal')}><TerminalIcon size={15}/> Terminal</button>
+          {selectedProject && <button ref={projectTabRef} type="button" aria-pressed={view === 'project'} onClick={() => setView('project')}><FileCode size={15}/> {selectedProject.slug}.md</button>}
+        </div>
+        {view === 'project' && selectedProject ? <ProjectReadme project={selectedProject}/> : <section className="terminal-panel" aria-label="Interactive portfolio terminal">
         <div className="terminal-output" ref={outputRef} aria-live="polite" aria-relevant="additions text">
           {showWelcome && <div className="terminal-welcome">
             <p className="terminal-prompt">anas@portfolio:~$ <b>whoami</b></p>
             <p><strong>{profile.name}</strong><br/>Full-stack developer · MCA student</p>
-            <p className="terminal-prompt">anas@portfolio:~$ <b>help</b></p>
-            <p>Explore the portfolio with a command or select one below.</p>
+            <p>Type <code>help</code> for commands, or open a project from the explorer.</p>
           </div>}
           {lines.map((line, index) => <div className="terminal-entry" key={index}><p className="terminal-prompt">anas@portfolio:~$ <b>{line.command}</b></p><div className="terminal-result">{line.result}</div></div>)}
         </div>
@@ -102,8 +149,9 @@ export default function DeveloperTerminal() {
         <div className="terminal-commands" aria-label="Quick commands">
           {commands.map(command => <button key={command} type="button" onClick={() => run(command)}>{command}</button>)}
         </div>
-      </section>
+      </section>}
+      </div>
     </div>
-    <div className="dev-workbench-footer"><span><i/> Portfolio shell</span><span>Read-only · Local commands</span></div>
+    <div className="dev-workbench-footer"><span><i/> Portfolio workspace</span><span>Read-only</span></div>
   </div>
 }

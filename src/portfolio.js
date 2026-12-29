@@ -13,6 +13,18 @@ const github = profile.github
 
 export const projects = [
   {
+    slug: 'fieldwork', title: 'Fieldwork', category: 'Full stack & Web3', year: '2026',
+    tagline: 'Independent work, clear agreements.',
+    description: 'A community workspace for finding projects, agreeing terms, delivering work and inspecting testnet settlement receipts.',
+    context: 'A community-competition prototype exploring how independent collaborators can establish clear project terms and track an agreement through delivery and settlement.',
+    approach: 'Next.js and React power the public website and workspace, while Supabase Auth and PostgreSQL handle live community data. The wallet interface uses viem and a Solidity escrow contract on Base Sepolia. The repository documents owner-run payout and reviewer-resolved refund tests using test tokens.',
+    features: ['Searchable project briefs and community profiles', 'Fixed-term agreement, delivery and escrow workflow', 'Public receipts for the documented testnet payout and refund'],
+    architecture: ['Next.js workspace', 'viem wallet client', 'Base Sepolia escrow', 'Public receipts'],
+    stack: ['Next.js', 'React', 'TypeScript', 'Supabase', 'PostgreSQL', 'Solidity', 'viem'],
+    screenshot: 'fieldwork-preview.jpg', fullScreenshot: 'fieldwork-ui.png', tone: 'green',
+    repo: github + '/fieldwork-platform', demo: 'https://fieldwork-platform.vercel.app',
+  },
+  {
     slug: 'proofpatch', title: 'ProofPatch', category: 'AI & DevOps', year: '2026',
     tagline: 'Bring clarity to incidents.',
     description: 'An evidence-first incident response workspace, built around traceable decisions and verified fixes.',
@@ -20,7 +32,7 @@ export const projects = [
     approach: 'A FastAPI backend collects and organizes incident evidence, records analysis and review, and persists the incident timeline in SQLite. The frontend guides a reviewer from the first report to verification.',
     features: ['Incident intake and monitoring alerts', 'Evidence collection and supported analysis', 'Human approval and verification history'],
     architecture: ['Incident & alerts', 'FastAPI analysis', 'SQLite timeline', 'Reviewer dashboard'],
-    stack: ['Python', 'FastAPI', 'SQLite', 'JavaScript'], image: 'proofpatch.webp', screenshot: 'proofpatch-ui.webp', tone: 'teal',
+    stack: ['Python', 'FastAPI', 'SQLite', 'JavaScript'], screenshot: 'proofpatch-ui.webp', tone: 'teal',
     repo: github + '/ProofPatch', demo: 'https://patchproof-pi.vercel.app',
   },
   {
@@ -53,7 +65,7 @@ export const projects = [
     approach: 'The React client connects to a Node and Express service, with MongoDB for contact and account data. Dedicated role views help users and administrators access their functions.',
     features: ['Contact management', 'User and administrator views', 'Responsive React interface'],
     architecture: ['React client', 'Express API', 'MongoDB', 'Admin tools'],
-    stack: ['React', 'Node.js', 'Express', 'MongoDB'], image: 'contactflow.webp', screenshot: 'contactflow-ui.webp', tone: 'green',
+    stack: ['React', 'Node.js', 'Express', 'MongoDB'], screenshot: 'contactflow-ui.webp', tone: 'green',
     repo: github + '/ContactFlow',
   },
   {
@@ -64,7 +76,7 @@ export const projects = [
     approach: 'React and Vite handle the customer-facing website. FastAPI accepts form messages and records them in a SQLite database.',
     features: ['Responsive café presentation', 'Contact submission flow', 'Persistent message storage'],
     architecture: ['React website', 'Contact form', 'FastAPI', 'SQLite'],
-    stack: ['React', 'Vite', 'FastAPI', 'SQLite'], image: 'cafe.webp', tone: 'coffee',
+    stack: ['React', 'Vite', 'FastAPI', 'SQLite'], tone: 'coffee',
     repo: github + '/cafe-project',
   },
   {
@@ -80,9 +92,10 @@ export const projects = [
   },
 ]
 
-export const featuredProjects = projects.slice(0, 3)
+export const featuredProjects = projects.slice(0, 4)
 export const projectIndex = [
-  ...projects.slice(3),
+  ...projects.slice(featuredProjects.length),
+  { title: 'Portfolio', category: 'React · Vite', description: 'Source code for my interactive developer portfolio and its design modes.', repo: github + '/Portfolio' },
   { title: 'Network Intrusion Detection', category: 'Python · Streamlit', description: 'Machine learning classification of network traffic using NSL-KDD.', repo: github + '/network-intrusion-detection' },
   { title: 'World Cup 2026', category: 'JavaScript', description: 'Schedules, standings, venues and live results.', repo: github + '/worldcup-project-2026', demo: 'https://worldcup-project-2026.vercel.app' },
   { title: 'ScoreRelay', category: 'JavaScript', repo: github + '/ScoreRelay' },
@@ -91,9 +104,26 @@ export const projectIndex = [
 ]
 
 export const skillGroups = [
-  { id: 'frontend', title: 'Frontend', stack: ['React', 'TypeScript', 'JavaScript', 'Flutter'], text: 'Building responsive interfaces and bringing data to life through thoughtful interaction.', examples: ['Subverse', 'HirePilot', 'ENVI 9'] },
+  { id: 'frontend', title: 'Frontend', stack: ['React', 'Next.js', 'TypeScript', 'JavaScript', 'Flutter'], text: 'Building responsive interfaces and bringing data to life through thoughtful interaction.', examples: ['Fieldwork', 'Subverse', 'HirePilot', 'ENVI 9'] },
   { id: 'backend', title: 'Backend', stack: ['Python', 'FastAPI', 'Django', 'Node.js', 'Express'], text: 'Connecting products to reliable APIs, business logic and persistent state.', examples: ['ProofPatch', 'HirePilot', 'Rivera Coffee'] },
-  { id: 'data', title: 'Data', stack: ['PostgreSQL', 'Supabase', 'MongoDB', 'SQLite'], text: 'Modeling, querying and protecting the information an application depends on.', examples: ['Subverse', 'ContactFlow', 'ProofPatch'] },
+  { id: 'data', title: 'Data', stack: ['PostgreSQL', 'Supabase', 'MongoDB', 'SQLite'], text: 'Modeling, querying and protecting the information an application depends on.', examples: ['Fieldwork', 'Subverse', 'ContactFlow', 'ProofPatch'] },
   { id: 'ai', title: 'AI & ML', stack: ['scikit-learn', 'TensorFlow', 'OpenCV', 'Python'], text: 'Experimenting with classification, natural language and computer vision workflows.', examples: ['Network Intrusion Detection', 'HirePilot'] },
+  { id: 'web3', title: 'Web3', stack: ['Solidity', 'viem', 'Base Sepolia', 'Hardhat'], text: 'Building wallet-aware interfaces and testing smart-contract agreement and settlement flows.', examples: ['Fieldwork'] },
+]
+
+// Latest public repository update dates from the GitHub profile snapshot.
+export const repositoryUpdates = [
+  { title: 'Portfolio', date: '2026-12-28', repo: github + '/Portfolio' },
+  { title: 'Fieldwork', date: '2026-12-28', repo: github + '/fieldwork-platform' },
+  { title: 'HirePilot', date: '2026-12-21', repo: github + '/HirePilot' },
+  { title: 'Subverse', date: '2026-10-31', repo: github + '/Subverse' },
+  { title: 'Rivera Coffee', date: '2026-10-26', repo: github + '/cafe-project' },
+  { title: 'ProofPatch', date: '2026-10-24', repo: github + '/ProofPatch' },
+]
+
+export const journeyEntries = [
+  { period: 'Current', title: profile.education, detail: profile.college + ' · ' + profile.university },
+  { period: '2026', title: 'Full-stack, AI and Web3 projects', detail: 'Fieldwork, ProofPatch, HirePilot, Subverse and machine learning experiments.' },
+  { period: '2026', title: 'Collaborative web development', detail: 'ENVI 9 techfest website and other web application projects.' },
 ]
 

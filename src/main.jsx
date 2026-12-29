@@ -1,31 +1,44 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AnimatePresence, motion, MotionConfig, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Code2, Download, Github, Grid2X2, Layers3, Linkedin, Mail, PanelsTopLeft, Sparkles } from 'lucide-react'
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-motion'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, Code2, Download, Github, Grid2X2, Layers3, Linkedin, Mail, Moon, Sun, Workflow } from 'lucide-react'
 import '@fontsource-variable/manrope'
-import '@fontsource/instrument-serif/latin-400-italic.css'
-import { profile, projects, featuredProjects, projectIndex, skillGroups } from './portfolio'
+import { profile, projects, projectIndex, skillGroups } from './portfolio'
 import { GalleryHero, GalleryShowcase } from './Gallery'
+import { BlueprintHero, BlueprintWork, BlueprintNotes, BlueprintLegend, BlueprintHistory, BlueprintContact, BlueprintCaseStudy } from './Blueprint'
 import DeveloperTerminal from './DeveloperTerminal'
+import { DeveloperWork, DeveloperProfile, DeveloperStack, DeveloperContact, DeveloperCaseStudy } from './DeveloperExperience'
 import './design.css'
 import './refinements.css'
+import './modes.css'
+import './experiences.css'
 
 const base = import.meta.env.BASE_URL
 const artwork = name => base + 'art/' + name
 const resume = base + 'muhammed-anas-resume.pdf'
-const navItems = [['work','Work'], ['about','About'], ['contact','Contact']]
+const galleryNav = [['work','Work'], ['about','About'], ['contact','Contact']]
+const planNav = [['work','Map'], ['about','Notes'], ['skills','Legend'], ['journey','History'], ['contact','Contact']]
+const devNav = [['work','/projects'], ['about','/profile'], ['skills','/stack'], ['contact','/contact']]
+const navigationFor = appearance => appearance === 'blueprint' ? planNav : appearance === 'developer' ? devNav : galleryNav
 const ease = [0.22, 1, 0.36, 1]
 const appearances = [
-  { id: 'gallery', label: 'Gallery', icon: Grid2X2 },
-  { id: 'studio', label: 'Studio', icon: PanelsTopLeft },
-  { id: 'developer', label: 'Dev', icon: Code2 },
+  { id: 'gallery', label: 'Gallery', name: 'Gallery', icon: Grid2X2 },
+  { id: 'blueprint', label: 'Plan', name: 'Blueprint', icon: Workflow },
+  { id: 'developer', label: 'Dev', name: 'Dev', icon: Code2 },
 ]
 
 function initialAppearance() {
   try {
     const saved = localStorage.getItem('portfolio-appearance')
+    if (saved === 'studio') return 'blueprint'
     return appearances.some(item => item.id === saved) ? saved : 'gallery'
   } catch { return 'gallery' }
+}
+
+function initialGalleryTheme() {
+  try {
+    return localStorage.getItem('portfolio-gallery-theme') === 'dark' ? 'dark' : 'light'
+  } catch { return 'light' }
 }
 
 function External({ href, children, ...props }) {
@@ -43,65 +56,68 @@ function useRoute() {
   return { hash, project: projects.find(project => project.slug === slug) || null }
 }
 
-function Header({ project, appearance, setAppearance }) {
+function Header({ project, appearance, setAppearance, galleryTheme, setGalleryTheme }) {
   const [section, setSection] = useState('')
-  const { scrollYProgress } = useScroll()
+  const navItems = navigationFor(appearance)
   useEffect(() => {
     if (project) { setSection('work'); return }
-    let frame
-    function update() {
-      const active = [...navItems].reverse().find(([id]) => document.getElementById(id)?.getBoundingClientRect().top <= innerHeight * 0.42)
-      setSection(window.scrollY + innerHeight >= document.documentElement.scrollHeight - 3 ? 'contact' : active?.[0] || '')
+    let observer
+    let contactObserver
+    let contactVisible = false
+    const intersecting = new Set()
+    const update = () => {
+      const active = [...navItems].reverse().find(([id]) => intersecting.has(id))
+      const next = contactVisible ? 'contact' : active?.[0] || ''
+      setSection(current => current === next ? current : next)
     }
-    function schedule() { cancelAnimationFrame(frame); frame = requestAnimationFrame(update) }
-    update()
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', schedule)
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule) }
-  }, [project])
+    function observe() {
+      observer?.disconnect()
+      contactObserver?.disconnect()
+      intersecting.clear()
+      contactVisible = false
+      observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) intersecting.add(entry.target.id)
+          else intersecting.delete(entry.target.id)
+        }
+        update()
+      }, { rootMargin: `0px 0px -${Math.round(window.innerHeight * .58)}px 0px` })
+      for (const [id] of navItems) {
+        const element = document.getElementById(id)
+        if (element) observer.observe(element)
+      }
+      const contact = document.getElementById('contact')
+      if (contact) {
+        contactObserver = new IntersectionObserver(([entry]) => {
+          contactVisible = entry.intersectionRatio >= .8
+          update()
+        }, { threshold: .8 })
+        contactObserver.observe(contact)
+      }
+    }
+    observe()
+    window.addEventListener('resize', observe)
+    return () => {
+      observer.disconnect()
+      contactObserver?.disconnect()
+      window.removeEventListener('resize', observe)
+    }
+  }, [project, appearance])
   return <header className="site-header">
     <div className="layout header-inner">
       <a className="wordmark" href="#top" aria-label="Muhammed Anas O, home"><span className="mark">{appearance === 'developer' ? <Code2 size={21}/> : <>a<span>.</span></>}</span><span className="wordmark-label">{appearance === 'developer' ? 'anas.dev' : 'Muhammed Anas O'}</span></a>
       <nav className="glass nav-dock" aria-label="Main navigation">
-        {navItems.map(([id,label]) => <a key={id} href={'#' + id} aria-current={section === id ? 'location' : undefined}><span>{appearance === 'developer' ? '/' + id : label}</span></a>)}
+        {navItems.map(([id,label]) => <a key={id} href={'#' + id} aria-current={section === id ? 'location' : undefined}><span>{label}</span></a>)}
       </nav>
-      <div className="appearance-switch" role="group" aria-label="Portfolio design style">
-        {appearances.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => setAppearance(id)} aria-pressed={appearance === id} aria-label={`${label} design`} title={`${label} design`}><Icon size={15}/><span>{label}</span></button>)}
+      <div className="header-controls">
+        <div className="appearance-switch" role="group" aria-label="Portfolio design style">
+          {appearances.map(({ id, label, name, icon: Icon }) => <button key={id} type="button" onClick={() => setAppearance(id)} aria-pressed={appearance === id} aria-label={`${name} design`} title={`${name} design`}><Icon size={15}/><span>{label}</span></button>)}
+        </div>
+        {appearance === 'gallery' && <button className="gallery-theme-toggle" type="button" aria-label="Gallery dark mode" aria-pressed={galleryTheme === 'dark'} title={galleryTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => setGalleryTheme(current => current === 'dark' ? 'light' : 'dark')}>{galleryTheme === 'dark' ? <Sun size={19}/> : <Moon size={19}/>}</button>}
       </div>
     </div>
-    {appearance === 'gallery' && <motion.div className="gallery-reading-progress" style={{ scaleX: scrollYProgress }} aria-hidden="true"/>}
+    {appearance === 'gallery' && <div className="gallery-reading-progress" aria-hidden="true"/>}
   </header>
-}
-
-function StudioHero() {
-  const hero = useRef(null)
-  const reduce = useReducedMotion()
-  const { scrollYProgress } = useScroll({ target: hero, offset: ['start start','end start'] })
-  const smooth = useSpring(scrollYProgress, { stiffness: 100, damping: 28 })
-  const drift = useTransform(smooth, [0,1], [0, 38])
-  return <section className="hero" id="top" ref={hero} aria-labelledby="hero-title">
-    <div className="layout hero-inner">
-      <motion.div className="hero-copy" initial={reduce ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .8, ease }}>
-        <p className="hero-role"><span className="status-dot"/> Full-stack developer & MCA student</p>
-        <h1 id="hero-title">Muhammed<br/>Anas O<span className="accent-period">.</span></h1>
-        <p className="hero-statement">Engineering with<br className="desktop-break"/> <em>a creative instinct.</em></p>
-        <p className="hero-description">I build thoughtful software, explore machine learning and bring ambitious ideas to life on the web.</p>
-        <div className="hero-actions">
-          <a className="button primary" href="#work">Explore my work <ArrowDown size={17}/></a>
-          <a className="button text-button" href={resume} download="Muhammed-Anas-O-Resume.pdf">Résumé <Download size={16}/></a>
-        </div>
-        <div className="hero-social"><External href={profile.github} aria-label="GitHub"><Github size={19}/></External><External href={profile.linkedin} aria-label="LinkedIn"><Linkedin size={19}/></External><a href="#about">More about me <ArrowUpRight size={15}/></a></div>
-      </motion.div>
-      <motion.div className="hero-visual" style={reduce ? undefined : { y: drift }} initial={reduce ? false : { opacity: 0, scale: .97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: .85, ease }}>
-        <div className="portrait-card">
-          <div className="portrait-top"><span>ANAS O.</span><span>Kerala, India</span></div>
-          <div className="portrait-frame"><img src={artwork('portrait-anas.jpg')} alt="Muhammed Anas O" width="1254" height="1254" fetchPriority="high" /></div>
-          <div className="portrait-bottom"><span><strong>MCA student</strong><small>St. Joseph’s College, Devagiri</small></span><a className="portrait-arrow" href="#about" aria-label="About Muhammed Anas O"><ArrowUpRight size={23}/></a></div>
-        </div>
-      </motion.div>
-    </div>
-    <div className="layout hero-footer"><span>Software engineering <span>·</span> AI <span>·</span> Creative development</span><a href="#work">Selected projects <ArrowDown size={16}/></a></div>
-  </section>
 }
 
 function DeveloperHero() {
@@ -115,7 +131,7 @@ function DeveloperHero() {
         <div className="dev-identity-links"><External href={profile.github} className="button light-button"><Github size={17}/> GitHub</External><a href={resume} className="button light-button" download="Muhammed-Anas-O-Resume.pdf"><Download size={17}/> Résumé</a></div>
       </div>
       <DeveloperTerminal/>
-      <div className="dev-hero-bottom"><span>Software engineering · AI · Web development</span><a href="#work">Browse projects <ArrowDown size={16}/></a></div>
+      <div className="dev-hero-bottom"><a href="#work">Browse projects <ArrowDown size={16}/></a></div>
     </div>
   </section>
 }
@@ -136,40 +152,26 @@ function Architecture({ project, compact = false }) {
   </div>
 }
 
-function ProjectVisual({ project, detail = false, parallax }) {
+function ProjectVisual({ project, detail = false }) {
   const [failed, setFailed] = useState(false)
-  const [imageFailed, setImageFailed] = useState(false)
   return <div className={'project-visual tone-' + project.tone + (detail ? ' detail-visual' : '')}>
-    {project.screenshot && !failed ? <motion.div className="product-window" style={parallax ? { y: parallax } : undefined}>
+    {project.screenshot && !failed ? <div className="product-window">
       <div className="window-chrome"><span>{project.title}</span><span className="window-dots" aria-hidden="true"><i/><i/><i/></span></div>
       <img src={artwork(project.screenshot)} alt={project.title + ' project interface'} width="1440" height="900" loading={detail ? 'eager' : 'lazy'} onError={() => setFailed(true)} />
-    </motion.div> : project.image && !imageFailed ? <img className="cover-art" src={artwork(project.image)} alt="" width="1536" height="1024" loading="lazy" onError={() => setImageFailed(true)} /> :
+    </div> :
       <div className="diagram-cover"><span className="diagram-mark"><Layers3 size={42} /></span><h3>{project.title}</h3><Architecture project={project} compact /></div>}
   </div>
 }
 
-function ProjectCard({ project, lead }) {
-  const ref = useRef(null)
-  const reduce = useReducedMotion()
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end','end start'] })
-  const y = useTransform(scrollYProgress, [0, 1], [-14, 14])
-  return <article className={'project-card' + (lead ? ' lead-project' : '')} ref={ref}>
-    <a className="project-card-link" href={'#project/' + project.slug} aria-label={'View ' + project.title + ' case study'}>
-      <div className="project-visual-wrap"><ProjectVisual project={project} parallax={reduce ? undefined : y}/><span className="glass project-arrow"><ArrowUpRight size={21} /></span></div>
-      <div className="project-meta"><p className="project-category">{project.category} · {project.year}</p><h3>{project.title}</h3><p className="project-tagline">{project.tagline}</p><p>{project.description}</p><ul className="project-tech">{project.stack.slice(0, 3).map(tool => <li key={tool}>{tool}</li>)}</ul><span className="project-more">View case study <ArrowRight size={16} /></span></div>
-    </a>
-  </article>
-}
-
-function Work({ appearance }) {
+function GalleryWork() {
   const [filter, setFilter] = useState('all')
   const filtered = filter === 'all' ? projectIndex : projectIndex.filter(project => (filter === 'case') === Boolean(project.slug))
   return <section id="work" className="work-section" aria-labelledby="work-title">
     <div className="layout">
-      <SectionHeading id="work-title" title={appearance === 'developer' ? <>~/projects<span className="accent-period">/</span></> : <>Selected work<span className="accent-period">.</span></>} eyebrow={appearance === 'gallery' ? undefined : 'Projects'}><p>{appearance === 'gallery' ? 'Real projects. From concept to implementation.' : 'From the first line of code to the final experience. A selection of things I’ve built.'}</p></SectionHeading>
-      {appearance === 'gallery' ? <GalleryShowcase/> : <div className="project-grid">{featuredProjects.map((project, index) => <ProjectCard key={project.slug} project={project} lead={index === 0} />)}</div>}
+      <SectionHeading id="work-title" title={<>Selected work<span className="accent-period">.</span></>}><p>Full-stack applications and machine learning projects.</p></SectionHeading>
+      <GalleryShowcase/>
       <div className="archive" id="archive">
-        <div className="archive-header"><h3>Beyond the spotlight</h3><div className="filter-control" role="group" aria-label="Filter additional projects">{[['all','All work'],['case','Case studies'],['source','Repositories']].map(([value,label]) => <button key={value} onClick={() => setFilter(value)} aria-pressed={filter === value}>{label}</button>)}</div></div>
+        <div className="archive-header"><h3>More projects</h3><div className="filter-control" role="group" aria-label="Filter additional projects">{[['all','All work'],['case','Case studies'],['source','Repositories']].map(([value,label]) => <button key={value} onClick={() => setFilter(value)} aria-pressed={filter === value}>{label}</button>)}</div></div>
         <div className="archive-list">{filtered.map(project => <a className="archive-row" key={project.title} href={project.slug ? '#project/' + project.slug : project.repo} target={project.slug ? undefined : '_blank'} rel={project.slug ? undefined : 'noreferrer'}>
           <div><h4>{project.title}</h4>{project.description && <p>{project.description}</p>}</div><span>{project.category}</span><ArrowUpRight size={19} /></a>)}</div>
         <External href={profile.github + '?tab=repositories'} className="archive-link">All repositories on GitHub <ArrowUpRight size={17} /></External>
@@ -178,19 +180,25 @@ function Work({ appearance }) {
   </section>
 }
 
-function About() {
+function GalleryAbout() {
   const [selected, setSelected] = useState(skillGroups[0].id)
   const group = skillGroups.find(item => item.id === selected)
   return <section id="about" className="about-section" aria-labelledby="about-title">
       <div className="layout about-grid">
-        <div className="about-intro"><p className="kicker">Behind the work</p><h2 id="about-title">Always<br/><em>learning.</em></h2><p>I’m Anas, a full-stack developer and MCA student. I’m drawn to software that solves real problems, and I love exploring the space between backend engineering, user interfaces and machine learning.</p><a className="button light-button" href={resume} download="Muhammed-Anas-O-Resume.pdf">Download résumé <Download size={17} /></a></div>
-      <div className="journey"><h3>My journey</h3><ol>
+        <div className="about-intro"><h2 id="about-title">Always<br/><em>learning.</em></h2><p>I’m Anas, a full-stack developer and MCA student. I build applications and explore backend engineering, user interfaces and machine learning.</p><a className="button light-button" href={resume} download="Muhammed-Anas-O-Resume.pdf">Download résumé <Download size={17} /></a></div>
+      <figure className="about-portrait">
+        <div className="about-portrait-photo">
+          <img src={artwork('portrait-anas.jpg')} alt="Muhammed Anas O" width="1254" height="1254" loading="lazy" decoding="async"/>
+        </div>
+        <figcaption><strong>{profile.name}</strong><span>Developer · MCA student</span></figcaption>
+      </figure>
+      <div className="journey" id="journey"><h3>My journey</h3><ol>
         <li><span className="timeline-dot" /><div><p className="timeline-time">Currently</p><h4>{profile.education}</h4><p>{profile.college} · {profile.university}</p></div></li>
-        <li><span className="timeline-dot" /><div><p className="timeline-time">2026</p><h4>Full-stack and AI projects</h4><p>ProofPatch, HirePilot, Subverse and machine learning experiments.</p></div></li>
+        <li><span className="timeline-dot" /><div><p className="timeline-time">2026</p><h4>Full-stack, AI and Web3 projects</h4><p>Fieldwork, ProofPatch, HirePilot, Subverse and machine learning experiments.</p></div></li>
         <li><span className="timeline-dot" /><div><p className="timeline-time">2026</p><h4>Collaborative web development</h4><p>ENVI 9 techfest website and other web application projects.</p></div></li>
       </ol></div>
-      <div className="skill-explorer">
-        <div className="skill-intro"><p className="kicker">Capabilities</p><h3>How I build.</h3><p>Explore the tools I use across a product’s layers.</p></div>
+      <div className="skill-explorer" id="skills">
+        <div className="skill-intro"><h3>Technical skills</h3><p>Tools I use in my projects.</p></div>
         <div className="skill-tabs" role="group" aria-label="Technical capabilities">{skillGroups.map(item => <button key={item.id} aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>{item.title}<ArrowUpRight size={15} /></button>)}</div>
         <AnimatePresence mode="wait"><motion.div className="skill-detail" key={group.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .18 }}>
           <h4>{group.title}</h4><p>{group.text}</p><ul className="tags">{group.stack.map(tool => <li key={tool}>{tool}</li>)}</ul><p className="used-in"><strong>Used in</strong> {group.examples.join(' · ')}</p>
@@ -200,10 +208,10 @@ function About() {
   </section>
 }
 
-function Contact() {
+function GalleryContact() {
   return <footer id="contact" className="contact-section" aria-labelledby="contact-title">
     <div className="layout contact-inner">
-      <div className="contact-main"><p className="kicker"><span className="status-dot" /> Let’s connect</p><h2 id="contact-title">Let’s build<br/><em>something.</em></h2><p>Open to conversations about software engineering, projects and opportunities.</p>
+      <div className="contact-main"><h2 id="contact-title">Get in<br/><em>touch.</em></h2><p>Open to conversations about software engineering, projects and opportunities.</p>
         <div className="contact-actions">{profile.email && <a href={'mailto:' + profile.email} className="button primary"><Mail size={17} /> Email me <ArrowUpRight size={17} /></a>}
           {profile.linkedin && <External href={profile.linkedin} className="button primary"><Linkedin size={18} /> LinkedIn <ArrowUpRight size={16} /></External>}
           <External href={profile.github} className="button glass secondary"><Github size={18} /> GitHub <ArrowUpRight size={16}/></External>
@@ -214,16 +222,17 @@ function Contact() {
   </footer>
 }
 
-function CaseStudy({ project }) {
+function GalleryCaseStudy({ project }) {
   const next = projects[(projects.indexOf(project) + 1) % projects.length]
   return <motion.main key={project.slug} className="case-page" id="main" tabIndex={-1} initial={{ opacity: .35, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .55, ease }}>
     <div className="layout case-layout">
       <a className="case-back" href="#work"><ArrowLeft size={17}/> All work</a>
       <div className="case-heading"><div><p className="kicker">{project.category} · {project.year}</p><h1>{project.title}<span className="accent-period">.</span></h1><p className="case-tagline">{project.tagline}</p></div><div className="case-links"><External className="button light-button" href={project.repo}><Github size={18} /> View source <ArrowUpRight size={16}/></External>{project.demo && <External className="button primary" href={project.demo}>Live project <ArrowUpRight size={16} /></External>}</div></div>
       <motion.div initial={{ scale: .975 }} animate={{ scale: 1 }} transition={{ duration: .7, ease }}><ProjectVisual project={project} detail /></motion.div>
+      {project.fullScreenshot && <External className="case-full-screenshot" href={artwork(project.fullScreenshot)}>View full-page screenshot <ArrowUpRight size={16}/></External>}
       <div className="case-body"><div className="case-summary"><p className="kicker">The project</p><h2>{project.description}</h2><ul className="tags">{project.stack.map(tool => <li key={tool}>{tool}</li>)}</ul></div><div className="case-story"><h3>Context</h3><p>{project.context}</p><h3>Approach</h3><p>{project.approach}</p></div></div>
       <Architecture project={project} />
-      <section className="case-features"><h2>What it includes.</h2><ul>{project.features.map(feature => <li key={feature}><span><Sparkles size={21}/></span>{feature}</li>)}</ul></section>
+      <section className="case-features"><h2>What it includes.</h2><ul>{project.features.map(feature => <li key={feature}><span><Check size={20}/></span>{feature}</li>)}</ul></section>
       <a className="next-project" href={'#project/' + next.slug}><div><p className="kicker">Next project</p><h2>{next.title}</h2></div><ArrowRight size={40}/></a>
     </div>
   </motion.main>
@@ -232,13 +241,16 @@ function CaseStudy({ project }) {
 function App() {
   const { hash, project } = useRoute()
   const [appearance, setAppearance] = useState(initialAppearance)
+  const [galleryTheme, setGalleryTheme] = useState(initialGalleryTheme)
   const lastProject = useRef(null)
+  const initialRoute = useRef(true)
   const appearanceAnchor = useRef(null)
+  const nextProject = project ? projects[(projects.indexOf(project) + 1) % projects.length] : null
 
   function changeAppearance(next) {
     if (next === appearance) return
     if (!project) {
-      const active = [...navItems].reverse().find(([id]) => document.getElementById(id)?.getBoundingClientRect().top < 135)
+      const active = [...navigationFor(appearance)].reverse().find(([id]) => document.getElementById(id)?.getBoundingClientRect().top < 135)
       appearanceAnchor.current = active?.[0] || 'top'
     }
     setAppearance(next)
@@ -253,21 +265,35 @@ function App() {
     else if (anchor) document.getElementById(anchor)?.scrollIntoView({ behavior: 'instant' })
   }, [appearance])
   useLayoutEffect(() => {
+    document.documentElement.dataset.galleryTheme = galleryTheme
+    const color = appearance === 'developer' ? '#14181f' : appearance === 'blueprint' ? '#edf3f8' : galleryTheme === 'dark' ? '#13161b' : '#f4f5f7'
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
+    try { localStorage.setItem('portfolio-gallery-theme', galleryTheme) } catch { /* storage may be unavailable */ }
+  }, [appearance, galleryTheme])
+  useLayoutEffect(() => {
     const previous = lastProject.current
+    const first = initialRoute.current
+    initialRoute.current = false
     lastProject.current = project
     document.title = project ? project.title + ' — Muhammed Anas O' : 'Muhammed Anas O — Developer Portfolio'
     if (project) {
       window.scrollTo({ top: 0, behavior: 'instant' })
       document.getElementById('main')?.focus({ preventScroll: true })
-    } else if (previous || hash) {
-      requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: previous ? 'instant' : 'smooth' }))
+    } else if (first && !hash) {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    } else if (hash && (previous || first)) {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
     }
   }, [project, hash])
   return <MotionConfig reducedMotion="user">
     <a className="skip-link" href="#main">Skip to content</a>
-    <Header project={project} appearance={appearance} setAppearance={changeAppearance}/>
-    {project ? <CaseStudy project={project} key={project.slug}/> : <main id="main" tabIndex={-1}>{appearance === 'gallery' ? <GalleryHero/> : appearance === 'studio' ? <StudioHero/> : <DeveloperHero/>}<Work appearance={appearance}/><About/></main>}
-    <Contact/>
+    <Header project={project} appearance={appearance} setAppearance={changeAppearance} galleryTheme={galleryTheme} setGalleryTheme={setGalleryTheme}/>
+    {project ? (
+      appearance === 'blueprint' ? <BlueprintCaseStudy project={project} next={nextProject} key={project.slug}/> : appearance === 'developer' ? <DeveloperCaseStudy project={project} next={nextProject} key={project.slug}/> : <GalleryCaseStudy project={project} key={project.slug}/>
+    ) : <main id="main" tabIndex={-1}>
+      {appearance === 'gallery' ? <><GalleryHero/><GalleryWork/><GalleryAbout/></> : appearance === 'blueprint' ? <><BlueprintHero/><BlueprintWork/><BlueprintNotes/><BlueprintLegend/><BlueprintHistory/></> : <><DeveloperHero/><DeveloperWork/><DeveloperProfile/><DeveloperStack/></>}
+    </main>}
+    {appearance === 'blueprint' ? <BlueprintContact/> : appearance === 'developer' ? <DeveloperContact/> : <GalleryContact/>}
   </MotionConfig>
 }
 
