@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Code2, Download, FileCode, FileText, Folder, Github, Linkedin, Mail, Search } from 'lucide-react'
 import { profile, projects, projectIndex, journeyEntries, skillGroups } from './portfolio'
+import { ProjectEvidence } from './ProjectEvidence'
 
 const base = import.meta.env.BASE_URL
 const entries = [...projects, ...projectIndex.filter(project => !project.slug)]
@@ -112,6 +113,7 @@ export function DeveloperCaseStudy({ project, next }) {
             <section><h2>Implementation</h2><p>{project.approach}</p></section>
             {project.screenshot && <figure className="dev-case-preview"><img src={base + 'art/' + project.screenshot} alt={project.title + ' interface'} width="1440" height="900"/><figcaption>{project.title} interface{project.fullScreenshot && <a href={base + 'art/' + project.fullScreenshot} target="_blank" rel="noreferrer">Full screenshot <ArrowUpRight size={15}/></a>}</figcaption></figure>}
             <section><h2>Features</h2><ul>{project.features.map(feature => <li key={feature}>{feature}</li>)}</ul></section>
+            <ProjectEvidence project={project}/>
           </div>
           <aside className="dev-case-sidebar">
             <section><h2>Dependencies</h2><ul className="dev-case-stack">{project.stack.map(tool => <li key={tool}><code>{tool}</code></li>)}</ul></section>

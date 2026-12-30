@@ -58,7 +58,7 @@
 .gallery-story { min-width: 0; }
 .gallery-story-panel { min-height: 500px; display: grid; grid-template-columns: minmax(0,.84fr) minmax(0,1.16fr); align-items: center; position: relative; overflow: hidden; isolation: isolate; border-radius: 30px; padding: clamp(29px,4.7vw,65px); gap: clamp(18px,3.5vw,46px); }
 .story-proofpatch { --story-bg: #172c2e; --story-fg: #f1f6f5; --story-muted: #b7cecd; --story-accent: #bddfda; --story-border: #aecbca42; --story-wash: #36585b; }
-.story-fieldwork { --story-bg: #e8eee3; --story-fg: #203b32; --story-muted: #506a59; --story-accent: #27584c; --story-border: #68826c47; --story-wash: #f9fbf6; }
+.story-fieldwork { --story-bg: #e9e9eb; --story-fg: #29292b; --story-muted: #646469; --story-accent: #35353b; --story-border: #7c7c8447; --story-wash: #fafafa; }
 .story-hirepilot { --story-bg: #e9edf9; --story-fg: #1c2946; --story-muted: #526181; --story-accent: #1a54ae; --story-border: #506ba234; --story-wash: #f7f9ff; }
 .story-subverse { --story-bg: #202b3d; --story-fg: #f3f5fa; --story-muted: #bfcbdf; --story-accent: #bacff2; --story-border: #a8bfd74a; --story-wash: #435875; }
 .gallery-story-panel { color: var(--story-fg); background: radial-gradient(ellipse at 85% 30%, var(--story-wash), var(--story-bg) 68%); }

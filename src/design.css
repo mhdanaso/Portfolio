@@ -105,6 +105,7 @@ h1, h2, h3, h4 { line-height: 1.13; letter-spacing: -.04em; }
 .project-visual-wrap { position: relative; overflow: hidden; background: var(--surface-alt); }
 .project-visual { min-height: 280px; aspect-ratio: 1.45; overflow: hidden; position: relative; display: grid; place-items: center; isolation: isolate; background: #dfe8e8; }
 .tone-teal { background: #dce9e6; } .tone-violet { background: #e5e2ef; } .tone-blue { background: #dce5f0; } .tone-green { background: #e1e9df; } .tone-coffee { background: #e9dfd1; }
+.tone-graphite { background: #dbdbdf; }
 .project-visual::before { content: ''; position: absolute; inset: 10% 8%; border: 1px solid rgba(255,255,255,.55); border-radius: 18px; z-index: -1; }
 .product-window { width: 82%; position: relative; background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid rgba(55,65,80,.16); box-shadow: 0 25px 58px rgba(40,54,70,.18); transition: scale .65s cubic-bezier(.22,1,.36,1); }
 .product-window img { width: 100%; aspect-ratio: 1.6; object-fit: cover; object-position: top; }

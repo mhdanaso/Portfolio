@@ -8,6 +8,7 @@ import { GalleryHero, GalleryShowcase } from './Gallery'
 import { BlueprintHero, BlueprintWork, BlueprintNotes, BlueprintLegend, BlueprintHistory, BlueprintContact, BlueprintCaseStudy } from './Blueprint'
 import DeveloperTerminal from './DeveloperTerminal'
 import { DeveloperWork, DeveloperProfile, DeveloperStack, DeveloperContact, DeveloperCaseStudy } from './DeveloperExperience'
+import { ProjectEvidence } from './ProjectEvidence'
 import './design.css'
 import './refinements.css'
 import './modes.css'
@@ -233,6 +234,7 @@ function GalleryCaseStudy({ project }) {
       <div className="case-body"><div className="case-summary"><p className="kicker">The project</p><h2>{project.description}</h2><ul className="tags">{project.stack.map(tool => <li key={tool}>{tool}</li>)}</ul></div><div className="case-story"><h3>Context</h3><p>{project.context}</p><h3>Approach</h3><p>{project.approach}</p></div></div>
       <Architecture project={project} />
       <section className="case-features"><h2>What it includes.</h2><ul>{project.features.map(feature => <li key={feature}><span><Check size={20}/></span>{feature}</li>)}</ul></section>
+      <ProjectEvidence project={project}/>
       <a className="next-project" href={'#project/' + next.slug}><div><p className="kicker">Next project</p><h2>{next.title}</h2></div><ArrowRight size={40}/></a>
     </div>
   </motion.main>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Download, Github, Linkedin, Mail, RotateCcw } from 'lucide-react'
 import { profile, projects, projectIndex, repositoryUpdates, journeyEntries, skillGroups } from './portfolio'
+import { ProjectEvidence } from './ProjectEvidence'
 
 const base = import.meta.env.BASE_URL
 const technologyProjects = new Map()
@@ -255,6 +256,7 @@ export function BlueprintCaseStudy({ project, next }) {
         <section><h2>Implementation</h2><p>{project.approach}</p></section>
         <section><h2>Features</h2><ul>{project.features.map(feature => <li key={feature}>{feature}</li>)}</ul></section>
       </div>
+      <ProjectEvidence project={project}/>
       <a className="plan-next-sheet" href={'#project/' + next.slug}><span>Next project / {sheetRef(projects.indexOf(next))}<strong>{next.title}</strong></span><ArrowRight size={23}/></a>
     </div>
   </main>

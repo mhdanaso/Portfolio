@@ -30,7 +30,7 @@
 [data-appearance=gallery][data-gallery-theme=dark] .deck-caption a { color: var(--accent); }
 [data-appearance=gallery][data-gallery-theme=dark] .work-section { background: var(--bg); }
 [data-appearance=gallery][data-gallery-theme=dark] .story-hirepilot { --story-bg: #20283b; --story-fg: #f0f3fa; --story-muted: #b8c5df; --story-accent: #aabef5; --story-border: #8097c54a; --story-wash: #374665; }
-[data-appearance=gallery][data-gallery-theme=dark] .story-fieldwork { --story-bg: #242f2b; --story-fg: #f1f7f1; --story-muted: #c0d1c5; --story-accent: #afd2bd; --story-border: #8aab9752; --story-wash: #3c5045; }
+[data-appearance=gallery][data-gallery-theme=dark] .story-fieldwork { --story-bg: #212124; --story-fg: #f4f4f5; --story-muted: #c2c2c8; --story-accent: #dddde1; --story-border: #77777e52; --story-wash: #37373d; }
 [data-appearance=gallery][data-gallery-theme=dark] .gallery-story-panel { border: 1px solid #ffffff12; }
 [data-appearance=gallery][data-gallery-theme=dark] .about-portrait { background: #272f39; }
 [data-appearance=gallery][data-gallery-theme=dark] .detail-visual { border-color: var(--line); }

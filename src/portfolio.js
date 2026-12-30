@@ -14,14 +14,20 @@ const github = profile.github
 export const projects = [
   {
     slug: 'fieldwork', title: 'Fieldwork', category: 'Full stack & Web3', year: '2026',
-    tagline: 'Independent work, clear agreements.',
-    description: 'A community workspace for finding projects, agreeing terms, delivering work and inspecting testnet settlement receipts.',
-    context: 'A community-competition prototype exploring how independent collaborators can establish clear project terms and track an agreement through delivery and settlement.',
-    approach: 'Next.js and React power the public website and workspace, while Supabase Auth and PostgreSQL handle live community data. The wallet interface uses viem and a Solidity escrow contract on Base Sepolia. The repository documents owner-run payout and reviewer-resolved refund tests using test tokens.',
-    features: ['Searchable project briefs and community profiles', 'Fixed-term agreement, delivery and escrow workflow', 'Public receipts for the documented testnet payout and refund'],
-    architecture: ['Next.js workspace', 'viem wallet client', 'Base Sepolia escrow', 'Public receipts'],
+    tagline: 'Good work. On clear terms.',
+    description: 'A community platform for discovering projects, messaging collaborators, defining agreements and settling work through testnet escrow.',
+    context: 'An independently built community-competition prototype exploring the complete collaboration journey, from discovering a brief and choosing a professional to delivery, dispute resolution and publicly verifiable settlement. The redesigned interface uses a graphite and porcelain palette, interactive project folio and light and dark themes.',
+    approach: 'Next.js and React power the public site and reorganized testnet workspace. Supabase Auth and PostgreSQL support profiles, briefs, applications and participant-only messages. The viem wallet layer prepares and manages Solidity escrow agreements on Base Sepolia, with recent agreement history and public receipts. Two owner-run tests demonstrate a client-approved payout and a reviewer-resolved refund using test tokens.',
+    features: ['Project discovery, collaborator selection and private messaging', 'Agreement preparation, escrow and recent agreement history', 'Public verification of testnet payouts and refunds'],
+    architecture: ['Community & profiles', 'Agreement preparation', 'Base Sepolia escrow', 'Public receipts'],
     stack: ['Next.js', 'React', 'TypeScript', 'Supabase', 'PostgreSQL', 'Solidity', 'viem'],
-    screenshot: 'fieldwork-preview.jpg', fullScreenshot: 'fieldwork-ui.png', tone: 'green',
+    screenshot: 'fieldwork-preview.jpg', fullScreenshot: 'fieldwork-ui.png', tone: 'graphite',
+    evidence: [
+      { label: 'Dark theme', image: 'fieldwork-dark.png' },
+      { label: 'Testnet workspace', image: 'fieldwork-workspace.png' },
+      { label: 'Verified testnet payout', href: 'https://fieldwork-platform.vercel.app/live/receipt/1' },
+      { label: 'Verified testnet refund', href: 'https://fieldwork-platform.vercel.app/live/receipt/2' },
+    ],
     repo: github + '/fieldwork-platform', demo: 'https://fieldwork-platform.vercel.app',
   },
   {
@@ -113,8 +119,8 @@ export const skillGroups = [
 
 // Latest public repository update dates from the GitHub profile snapshot.
 export const repositoryUpdates = [
+  { title: 'Fieldwork', date: '2026-12-30', repo: github + '/fieldwork-platform' },
   { title: 'Portfolio', date: '2026-12-28', repo: github + '/Portfolio' },
-  { title: 'Fieldwork', date: '2026-12-28', repo: github + '/fieldwork-platform' },
   { title: 'HirePilot', date: '2026-12-21', repo: github + '/HirePilot' },
   { title: 'Subverse', date: '2026-10-31', repo: github + '/Subverse' },
   { title: 'Rivera Coffee', date: '2026-10-26', repo: github + '/cafe-project' },
